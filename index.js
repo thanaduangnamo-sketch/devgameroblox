@@ -5,6 +5,10 @@ const {
   SlashCommandBuilder,
   ChannelType,
   PermissionFlagsBits,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  EmbedBuilder,
   REST,
   Routes
 } = require('discord.js');
@@ -14,7 +18,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.get('/', (req, res) => {
-  res.status(200).send('Roblox Course & Free Script Bot is running!');
+  res.status(200).send('Roblox Studio Bot is running!');
 });
 
 app.listen(PORT, () => {
@@ -33,75 +37,16 @@ const client = new Client({
   intents: [GatewayIntentBits.Guilds]
 });
 
-// ฟังก์ชันแปลงตัวอักษรภาษาอังกฤษเป็นอักษรพิเศษ (Small Caps)
-function toFancyFont(text) {
-  const normal = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const fancy  = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ';
-
-  return text.split('').map(char => {
-    const index = normal.indexOf(char);
-    return index !== -1 ? fancy[index] : char;
-  }).join('');
-}
-
-// โครงสร้างห้องสำหรับเซิร์ฟเวอร์คอร์ส Roblox & แจกสคริปต์ฟรี
-const serverTemplate = [
-  {
-    category: '『📢』・ɪɴꜰᴏʀᴍᴀᴛɪᴏɴ・ข้อมูลเซิร์ฟ',
-    channels: [
-      { name: '📜・ʀᴜʟᴇs・กฎระเบียบ', type: ChannelType.GuildText, readOnly: true },
-      { name: '📣・ᴀɴɴᴏᴜɴᴄᴇᴍᴇɴᴛs・ประกาศ', type: ChannelType.GuildText, readOnly: true },
-      { name: '✅・ᴠᴇʀɪꜰʏ・ยืนยันตัวตน', type: ChannelType.GuildText, readOnly: true }
-    ]
-  },
-  {
-    category: '『🎁』・ꜰʀᴇᴇ-sᴄʀɪᴘᴛs・แจกสคริปต์ฟรี',
-    channels: [
-      { name: '🔥・ꜰʀᴇᴇ-sᴄʀɪᴘᴛs・แจกสคริปต์ฟรี', type: ChannelType.GuildText, readOnly: true },
-      { name: '⚙️・ᴇxᴇᴄᴜᴛᴏʀs・ตัวรันสคริปต์', type: ChannelType.GuildText, readOnly: true },
-      { name: '🔑・ɢᴇᴛ-ᴋᴇʏ・รับคีย์ฟรี', type: ChannelType.GuildText, readOnly: true }
-    ]
-  },
-  {
-    category: '『🎓』・ʀᴏʙʟᴏx-ᴄᴏᴜʀsᴇ・คอร์สสอนทำสคริปต์',
-    channels: [
-      { name: '📚・ᴄᴏᴜʀsᴇ-ɪɴꜰᴏ・รายละเอียดคอร์ส', type: ChannelType.GuildText, readOnly: true },
-      { name: '💻・ʟᴜᴀᴜ-ʙᴀsɪᴄs・พื้นฐาน-luau', type: ChannelType.GuildText, readOnly: true },
-      { name: '🎨・ᴜɪ-ʟɪʙʀᴀʀʏ・สอนทำ-gui', type: ChannelType.GuildText, readOnly: true },
-      { name: '❓・ᴀsᴋ-ʜᴇʟᴘ・ถามตอบแก้บั๊ก', type: ChannelType.GuildText, readOnly: false }
-    ]
-  },
-  {
-    category: '『💬』・ᴄᴏᴍᴍᴜɴɪᴛʏ・พูดคุยทั่วไป',
-    channels: [
-      { name: '💬・ɢᴇɴᴇʀᴀʟ-ᴄʜᴀᴛ・พูดคุยทั่วไป', type: ChannelType.GuildText, readOnly: false },
-      { name: '🖼️・sʜᴏᴡᴄᴀsᴇ・อวดผลงานสคริปต์', type: ChannelType.GuildText, readOnly: false },
-      { name: '🔊・ᴠᴏɪᴄᴇ-ᴄʜᴀᴛ・ห้องพูดคุย', type: ChannelType.GuildVoice, readOnly: false },
-      { name: '🖥️・sᴄʀᴇᴇɴ-sʜᴀʀᴇ・แชร์จอเขียนโค้ด', type: ChannelType.GuildVoice, readOnly: false }
-    ]
-  }
-];
-
 const commands = [
   new SlashCommandBuilder()
-    .setName('setupserver')
-    .setDescription('สร้างหมวดหมู่และห้องทั้งหมดสำหรับคอร์ส Roblox + แจกสคริปต์ฟรี')
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-
-  new SlashCommandBuilder()
-    .setName('createchannel')
-    .setDescription('สร้างห้องเดี่ยวเพิ่มเติมพร้อมตกแต่งด้วยอักษรพิเศษ')
+    .setName('rebuild')
+    .setDescription('ลบห้องเก่าทั้งหมด แล้วสร้างห้องใหม่สำหรับ Roblox Studio + แจกสคริปต์')
     .addStringOption(option =>
-      option.setName('name')
-        .setDescription('ชื่อห้อง (เช่น script-hub, update-log)')
+      option.setName('confirm')
+        .setDescription('พิมพ์คำว่า YES เพื่อยืนยันการลบห้องเก่าทั้งหมด')
         .setRequired(true)
     )
-    .addStringOption(option =>
-      option.setName('emoji')
-        .setDescription('อิโมจินำหน้าห้อง (ค่าเริ่มต้นคือ 🚀)')
-        .setRequired(false)
-    )
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
 ].map(command => command.toJSON());
 
 const rest = new REST({ version: '10' }).setToken(TOKEN);
@@ -110,78 +55,193 @@ client.once('ready', async () => {
   console.log(`ออนไลน์แล้วในชื่อ ${client.user.tag}`);
   try {
     await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
-    console.log('ลงทะเบียนคำสั่ง /setupserver และ /createchannel เรียบร้อย');
+    console.log('ลงทะเบียนคำสั่ง /rebuild เรียบร้อย');
   } catch (error) {
     console.error(error);
   }
 });
 
 client.on('interactionCreate', async interaction => {
-  if (!interaction.isChatInputCommand()) return;
+  // 1. จัดการคำสั่ง /rebuild (ลบเก่า + สร้างใหม่)
+  if (interaction.isChatInputCommand() && interaction.commandName === 'rebuild') {
+    const confirmText = interaction.options.getString('confirm');
 
-  // คำสั่งสร้างเซิร์ฟเวอร์ครบชุด
-  if (interaction.commandName === 'setupserver') {
-    await interaction.deferReply({ ephemeral: true });
-
-    try {
-      const everyoneRole = interaction.guild.roles.everyone;
-      let createdCount = 0;
-
-      for (const group of serverTemplate) {
-        const category = await interaction.guild.channels.create({
-          name: group.category,
-          type: ChannelType.GuildCategory
-        });
-
-        for (const ch of group.channels) {
-          const permissionOverwrites = ch.readOnly
-            ? [
-                {
-                  id: everyoneRole.id,
-                  deny: [PermissionFlagsBits.SendMessages]
-                }
-              ]
-            : [];
-
-          await interaction.guild.channels.create({
-            name: ch.name,
-            type: ch.type,
-            parent: category.id,
-            permissionOverwrites
-          });
-          createdCount++;
-        }
-      }
-
-      await interaction.editReply(`สร้างหมวดหมู่และห้องคอร์ส Roblox + แจกสคริปต์ฟรีเสร็จสมบูรณ์ (${createdCount} ห้อง)`);
-    } catch (error) {
-      console.error(error);
-      await interaction.editReply('เกิดข้อผิดพลาดในการสร้างห้อง (ตรวจสอบว่าบอทมีสิทธิ์ Administrator หรือ Manage Channels)');
+    if (confirmText !== 'YES') {
+      return interaction.reply({
+        content: 'ยกเลิกคำสั่ง: กรุณาพิมพ์ `YES` (ตัวพิมพ์ใหญ่ทั้งหมด) ในช่อง confirm เพื่อยืนยัน',
+        ephemeral: true
+      });
     }
-  }
 
-  // คำสั่งสร้างห้องเดี่ยว
-  if (interaction.commandName === 'createchannel') {
-    const rawName = interaction.options.getString('name');
-    const emoji = interaction.options.getString('emoji') || '🚀';
-
-    const formattedName = `${emoji}・${toFancyFont(rawName.trim().replace(/\s+/g, '-'))}`;
+    const guild = interaction.guild;
+    const everyone = guild.roles.everyone;
 
     try {
-      const channel = await interaction.guild.channels.create({
-        name: formattedName,
-        type: ChannelType.GuildText,
-        parent: interaction.channel.parentId
+      // สร้างห้องชั่วคราวไว้แจ้งสถานะก่อนลบห้องอื่น
+      const tempChannel = await guild.channels.create({
+        name: '⏳・กำลังรีเซ็ตห้อง',
+        type: ChannelType.GuildText
       });
 
       await interaction.reply({
-        content: `สร้างห้องเรียบร้อยแล้ว: ${channel}`,
+        content: 'กำลังลบห้องเก่าทั้งหมดและสร้างห้องใหม่ กรุณารอสักครู่...',
+        ephemeral: true
+      });
+
+      // ลบห้องเก่าทั้งหมด (ยกเว้นห้องชั่วคราว)
+      const channelsToDelete = guild.channels.cache.filter(ch => ch.id !== tempChannel.id);
+      for (const [, ch] of channelsToDelete) {
+        try {
+          await ch.delete();
+        } catch (err) {
+          console.error(`ลบห้อง ${ch.name} ไม่ได้:`, err.message);
+        }
+      }
+
+      // หาหรือสร้างยศ Verified
+      let verifiedRole = guild.roles.cache.find(r => r.name === '✅・ᴠᴇʀɪꜰɪᴇᴅ');
+      if (!verifiedRole) {
+        verifiedRole = await guild.roles.create({
+          name: '✅・ᴠᴇʀɪꜰɪᴇᴅ',
+          color: 0x2ecc71,
+          reason: 'สร้างยศยืนยันตัวตนอัตโนมัติ'
+        });
+      }
+
+      // สร้างหมวดหมู่ยืนยันตัวตน
+      const verifyCategory = await guild.channels.create({
+        name: '『🔐』・ᴠᴇʀɪꜰʏ',
+        type: ChannelType.GuildCategory,
+        permissionOverwrites: [
+          {
+            id: everyone.id,
+            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory],
+            deny: [PermissionFlagsBits.SendMessages]
+          },
+          {
+            id: verifiedRole.id,
+            deny: [PermissionFlagsBits.ViewChannel]
+          }
+        ]
+      });
+
+      const verifyChannel = await guild.channels.create({
+        name: '✅・ยืนยันตัวตน',
+        type: ChannelType.GuildText,
+        parent: verifyCategory.id
+      });
+
+      // ส่งข้อความพร้อมปุ่มกดยืนยันตัวตน
+      const embed = new EmbedBuilder()
+        .setTitle('🔐 ยืนยันตัวตนเข้าใช้งานเซิร์ฟเวอร์')
+        .setDescription('กดปุ่ม **ยืนยันตัวตน** ด้านล่างเพื่อรับยศและปลดล็อกห้องแจกสคริปต์ + ห้องพูดคุย')
+        .setColor(0x2ecc71);
+
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId('verify_btn')
+          .setLabel('✅ ยืนยันตัวตน')
+          .setStyle(ButtonStyle.Success)
+      );
+
+      await verifyChannel.send({ embeds: [embed], components: [row] });
+
+      // สร้างหมวดหมู่หลัก (ล็อกไม่ให้คนยังไม่ยืนยันมองเห็น)
+      const mainCategory = await guild.channels.create({
+        name: '『⚡』・ʀᴏʙʟᴏx-sᴛᴜᴅɪᴏ',
+        type: ChannelType.GuildCategory,
+        permissionOverwrites: [
+          {
+            id: everyone.id,
+            deny: [PermissionFlagsBits.ViewChannel]
+          },
+          {
+            id: verifiedRole.id,
+            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory]
+          }
+        ]
+      });
+
+      // ห้องแจกสคริปต์ Roblox Studio (ล็อกไม่ให้คนทั่วไปพิมพ์แทรก)
+      await guild.channels.create({
+        name: '📦・แจกสคริปต์-studio',
+        type: ChannelType.GuildText,
+        parent: mainCategory.id,
+        permissionOverwrites: [
+          {
+            id: everyone.id,
+            deny: [PermissionFlagsBits.ViewChannel]
+          },
+          {
+            id: verifiedRole.id,
+            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory],
+            deny: [PermissionFlagsBits.SendMessages]
+          }
+        ]
+      });
+
+      // ห้องพูดคุยเรื่องสคริปต์
+      await guild.channels.create({
+        name: '🛠️・คุยเรื่องสคริปต์',
+        type: ChannelType.GuildText,
+        parent: mainCategory.id,
+        permissionOverwrites: [
+          {
+            id: everyone.id,
+            deny: [PermissionFlagsBits.ViewChannel]
+          },
+          {
+            id: verifiedRole.id,
+            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
+          }
+        ]
+      });
+
+      // ห้องพูดคุยทั่วไป
+      await guild.channels.create({
+        name: '💬・พูดคุยทั่วไป',
+        type: ChannelType.GuildText,
+        parent: mainCategory.id,
+        permissionOverwrites: [
+          {
+            id: everyone.id,
+            deny: [PermissionFlagsBits.ViewChannel]
+          },
+          {
+            id: verifiedRole.id,
+            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
+          }
+        ]
+      });
+
+      // ลบห้องชั่วคราวทิ้งเมื่อสร้างเสร็จ
+      await tempChannel.delete();
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดระหว่าง rebuild:', error);
+    }
+  }
+
+  // 2. จัดการปุ่มกดยืนยันตัวตน
+  if (interaction.isButton() && interaction.customId === 'verify_btn') {
+    try {
+      const verifiedRole = interaction.guild.roles.cache.find(r => r.name === '✅・ᴠᴇʀɪꜰɪᴇᴅ');
+      if (!verifiedRole) {
+        return interaction.reply({ content: 'ไม่พบยศยืนยันตัวตน กรุณาแจ้งแอดมิน', ephemeral: true });
+      }
+
+      if (interaction.member.roles.cache.has(verifiedRole.id)) {
+        return interaction.reply({ content: 'คุณยืนยันตัวตนเรียบร้อยแล้วครับ', ephemeral: true });
+      }
+
+      await interaction.member.roles.add(verifiedRole);
+      await interaction.reply({
+        content: 'ยืนยันตัวตนสำเร็จ! ปลดล็อกห้องทั้งหมดเรียบร้อยแล้วครับ',
         ephemeral: true
       });
     } catch (error) {
       console.error(error);
       await interaction.reply({
-        content: 'เกิดข้อผิดพลาด ไม่สามารถสร้างห้องได้',
+        content: 'ไม่สามารถให้ยศได้ (ตรวจสอบว่ายศของบอทอยู่สูงกว่ายศ ✅・ᴠᴇʀɪꜰɪᴇᴅ หรือยัง)',
         ephemeral: true
       });
     }
