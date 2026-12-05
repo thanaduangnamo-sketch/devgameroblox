@@ -3,7 +3,6 @@ const {
   Client,
   GatewayIntentBits,
   SlashCommandBuilder,
-  ChannelType,
   PermissionFlagsBits,
   REST,
   Routes
@@ -13,7 +12,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.get('/', (req, res) => {
-  res.status(200).send('Discord bot is running!');
+  res.status(200).send('Discord role sorter bot is running!');
 });
 
 app.listen(PORT, () => {
@@ -32,31 +31,21 @@ const client = new Client({
   intents: [GatewayIntentBits.Guilds]
 });
 
-function toFancyFont(text) {
-  const normal = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const fancy  = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ';
-
-  return text.split('').map(char => {
-    const index = normal.indexOf(char);
-    return index !== -1 ? fancy[index] : char;
-  }).join('');
-}
-
 const commands = [
   new SlashCommandBuilder()
-    .setName('createchannel')
-    .setDescription('สร้างห้องใหม่พร้อมตกแต่งด้วยอักษรพิเศษ')
+    .setName('sortroles')
+    .setDescription('จัดเรียงลำดับบทบาทในเซิร์ฟเวอร์')
     .addStringOption(option =>
-      option.setName('name')
-        .setDescription('ชื่อห้องที่ต้องการสร้าง (เช่น general, chat)')
+      option.setName('mode')
+        .setDescription('เลือกรูปแบบการจัดเรียง')
         .setRequired(true)
+        .addChoices(
+          { name: 'เรียง ก-ฮ / A-Z (จากบนลงล่าง)', value: 'asc' },
+          { name: 'เรียง ฮ-ก / Z-A (จากบนลงล่าง)', value: 'desc' },
+          { name: 'ดันบอทขึ้นสูงสุดเท่าที่ทำได้', value: 'bots_top' }
+        )
     )
-    .addStringOption(option =>
-      option.setName('emoji')
-        .setDescription('อิโมจินำหน้าห้อง (ค่าเริ่มต้นคือ 💬)')
-        .setRequired(false)
-    )
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
 ].map(command => command.toJSON());
 
 const rest = new REST({ version: '10' }).setToken(TOKEN);
@@ -65,7 +54,7 @@ client.once('ready', async () => {
   console.log(`ออนไลน์แล้วในชื่อ ${client.user.tag}`);
   try {
     await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
-    console.log('ลงทะเบียนคำสั่ง /createchannel เรียบร้อย');
+    console.log('ลงทะเบียนคำสั่ง /sortroles เรียบร้อย');
   } catch (error) {
     console.error(error);
   }
@@ -74,32 +63,59 @@ client.once('ready', async () => {
 client.on('interactionCreate', async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
-  if (interaction.commandName === 'createchannel') {
-    const rawName = interaction.options.getString('name');
-    const emoji = interaction.options.getString('emoji') || '💬';
-
-    const formattedName = `${emoji}・${toFancyFont(rawName.trim().replace(/\s+/g, '-'))}`;
+  if (interaction.commandName === 'sortroles') {
+    await interaction.deferReply({ ephemeral: true });
 
     try {
-      const channel = await interaction.guild.channels.create({
-        name: formattedName,
-        type: ChannelType.GuildText,
-        parent: interaction.channel.parentId
-      });
+      const mode = interaction.options.getString('mode');
+      const me = interaction.guild.members.me;
+      const botHighestPos = me.roles.highest.position;
 
-      await interaction.reply({
-        content: `สร้างห้องเรียบร้อยแล้ว: ${channel}`,
-        ephemeral: true
-      });
+      // กรองเฉพาะ Role ที่บอทสามารถจัดการได้ (อยู่ต่ำกว่า Role สูงสุดของบอท และไม่ใช่ @everyone)
+      const editableRoles = interaction.guild.roles.cache
+        .filter(role =>
+          role.id !== interaction.guild.id &&
+          role.position < botHighestPos &&
+          !role.managed
+        );
+
+      if (editableRoles.size === 0) {
+        return interaction.editReply('ไม่มีบทบาทที่บอทเลื่อนได้ (ตรวจสอบว่ายศของบอทอยู่สูงกว่าบทบาทที่ต้องการเรียงหรือยัง)');
+      }
+
+      const sorted = [...editableRoles.values()];
+
+      if (mode === 'asc') {
+        sorted.sort((a, b) => a.name.localeCompare(b.name, 'th', { sensitivity: 'base' }));
+      } else if (mode === 'desc') {
+        sorted.sort((a, b) => b.name.localeCompare(a.name, 'th', { sensitivity: 'base' }));
+      } else if (mode === 'bots_top') {
+        // ย้าย role ที่ผูกกับบอทไปไว้บนสุดของโซนที่บอทคุมได้
+        sorted.sort((a, b) => {
+          const aIsBot = a.tags && a.tags.botId ? 1 : 0;
+          const bIsBot = b.tags && b.tags.botId ? 1 : 0;
+          return bIsBot - aIsBot;
+        });
+      }
+
+      // ใน Discord ตำแหน่ง (position) ยิ่งมาก ยิ่งอยู่ "ด้านบน" ของรายชื่อ
+      const positions = [...editableRoles.values()]
+        .map(r => r.position)
+        .sort((a, b) => b - a);
+
+      const updates = sorted.map((role, idx) => ({
+        role: role.id,
+        position: positions[idx]
+      }));
+
+      await interaction.guild.roles.setPositions(updates);
+
+      await interaction.editReply(`จัดเรียงบทบาทเสร็จแล้ว (${updates.length} บทบาท)`);
     } catch (error) {
       console.error(error);
-      await interaction.reply({
-        content: 'เกิดข้อผิดพลาด ไม่สามารถสร้างห้องได้ (เช็กสิทธิ์ Manage Channels ของบอท)',
-        ephemeral: true
-      });
+      await interaction.editReply('จัดเรียงไม่สำเร็จ ตรวจสอบสิทธิ์ Manage Roles และลำดับยศของบอทครับ');
     }
   }
 });
 
 client.login(TOKEN);
-
